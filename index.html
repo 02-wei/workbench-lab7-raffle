@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="年会大屏抽奖系统：照片墙随机滚动、多奖项抽取、中奖名单管理与抽奖配置。">
+  <title>年会大屏抽奖系统</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="raffle.css">
+</head>
+<body>
+  <!-- 背景装饰：灯笼、光晕与金色星点，仅作视觉点缀 -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="glow glow-one"></span>
+    <span class="glow glow-two"></span>
+    <span class="star-field"></span>
+    <div class="lantern lantern-left">
+      <span class="lantern-rope"></span>
+      <span class="lantern-cap"></span>
+      <span class="lantern-body"><span class="lantern-char">福</span></span>
+      <span class="lantern-tassel"></span>
+    </div>
+    <div class="lantern lantern-right">
+      <span class="lantern-rope"></span>
+      <span class="lantern-cap"></span>
+      <span class="lantern-body"><span class="lantern-char">春</span></span>
+      <span class="lantern-tassel"></span>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- 顶部：品牌、主标题、右上角入口 -->
+    <header class="topbar">
+      <div class="brand" aria-label="2026 年会盛典">
+        <span class="brand-seal" aria-hidden="true"><span>年</span><span>会</span></span>
+        <span class="brand-copy">
+          <span class="brand-year">2026</span>
+          <span class="brand-label">ANNUAL CELEBRATION</span>
+        </span>
+      </div>
+
+      <div class="hero">
+        <p class="hero-kicker"><span class="kicker-line" aria-hidden="true"></span>2026 · 新春年会<span class="kicker-line" aria-hidden="true"></span></p>
+        <h1 class="hero-title">年会大屏抽奖</h1>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="top-btn" id="openConfigBtn" aria-haspopup="dialog" aria-controls="configModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h9M17 7h3M4 17h3M11 17h9"/>
+            <circle cx="15" cy="7" r="2.2"/>
+            <circle cx="9" cy="17" r="2.2"/>
+          </svg>
+          <span>抽奖配置</span>
+        </button>
+        <button type="button" class="top-btn" id="openResultBtn" aria-haspopup="dialog" aria-controls="resultModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/>
+            <path d="M8 6H5a2 2 0 0 0 0 4h2M16 6h3a2 2 0 0 1 0 4h-2"/>
+            <path d="M12 13v4M8.5 20h7M10 17h4"/>
+          </svg>
+          <span>抽奖结果</span>
+          <span class="result-count" id="resultCount" aria-label="已中奖人数">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- 中央大屏：当前奖项 + 滚动/中奖名单 + 人数统计 -->
+      <section class="stage" aria-label="抽奖大屏">
+        <span class="corner corner-tl" aria-hidden="true"></span>
+        <span class="corner corner-tr" aria-hidden="true"></span>
+        <span class="corner corner-bl" aria-hidden="true"></span>
+        <span class="corner corner-br" aria-hidden="true"></span>
+
+        <div class="stage-side stage-left">
+          <p class="stage-label">当前奖项</p>
+          <h2 class="stage-prize" id="stagePrize">三等奖</h2>
+          <p class="stage-quota" id="stageQuota">名额 5 名 · 已抽 0 名</p>
+        </div>
+
+        <div class="stage-center is-idle" id="stageCenter">
+          <p class="stage-caption" id="stageCaption">好运即将揭晓</p>
+          <div class="stage-display">
+            <span class="stage-name" id="stageName">虚位以待</span>
+          </div>
+          <p class="stage-sub" id="stageSub" aria-live="polite">点击「开始抽奖」或按空格键，让幸运降临</p>
+        </div>
+
+        <div class="stage-side stage-right">
+          <div class="stat">
+            <span class="stat-num" id="statPeople">24</span>
+            <span class="stat-label">参与人数</span>
+          </div>
+          <span class="stat-divider" aria-hidden="true"></span>
+          <div class="stat">
+            <span class="stat-num" id="statWinners">0</span>
+            <span class="stat-label">已中奖</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 人员照片墙 -->
+      <section class="wall-section" aria-labelledby="wallTitle">
+        <div class="wall-head">
+          <h2 class="wall-title" id="wallTitle"><span class="wall-mark" aria-hidden="true"></span>幸运候场墙</h2>
+          <p class="wall-hint" id="wallHint">共 24 位伙伴 · 金色卡片代表已中奖</p>
+        </div>
+        <div class="wall" id="wall" role="list" aria-label="参与人员卡片墙"></div>
+      </section>
+    </main>
+
+    <!-- 底部控制栏：奖项选择 + 开始/暂停 + 空格键提示 -->
+    <footer class="controlbar">
+      <div class="control-inner">
+        <div class="control-field">
+          <label class="control-label" for="prizeSelect">选择奖项</label>
+          <div class="select-wrap">
+            <select id="prizeSelect" aria-label="选择奖项"></select>
+          </div>
+        </div>
+
+        <button type="button" class="draw-btn" id="drawBtn">
+          <svg class="draw-icon draw-icon-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.6l2.6 5.9 6.4.6-4.8 4.3 1.4 6.3L12 16.5 6.4 19.7 7.8 13.4 3 9.1l6.4-.6z"/>
+          </svg>
+          <svg class="draw-icon draw-icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4.5" width="4.2" height="15" rx="1.3"/>
+            <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3"/>
+          </svg>
+          <span id="drawBtnText">开始抽奖</span>
+        </button>
+
+        <div class="control-tip" aria-hidden="true">
+          <kbd>空格</kbd>
+          <span>开始 / 暂停</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 抽奖配置弹窗 -->
+  <div class="modal hide" id="configModal" role="dialog" aria-modal="true" aria-labelledby="configTitle" aria-hidden="true">
+    <div class="modal-panel config-panel" role="document">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker">RAFFLE SETTINGS</p>
+          <h2 class="modal-title" id="configTitle">抽奖配置</h2>
+        </div>
+        <button type="button" class="icon-btn" id="configCloseBtn" aria-label="关闭抽奖配置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <section class="form-section">
+          <div class="section-head">
+            <h3 class="section-title"><span class="section-no">01</span>参与名单</h3>
+            <span class="section-note" id="rosterCount">识别到 24 位伙伴</span>
+          </div>
+          <label class="sr-only" for="rosterInput">参与名单</label>
+          <textarea id="rosterInput" rows="5" spellcheck="false" placeholder="每行一个名字，或用逗号、顿号、空格隔开"></textarea>
+          <p class="field-hint">支持换行、逗号、顿号、分号或空格分隔；同名人员将自动去重。</p>
+        </section>
+
+        <section class="form-section">
+          <div class="section-head">
+            <h3 class="section-title"><span class="section-no">02</span>奖项名额</h3>
+            <span class="section-note" id="quotaSummary">共设 17 个名额</span>
+          </div>
+          <div class="quota-grid" id="quotaGrid"></div>
+        </section>
+
+        <section class="form-section">
+          <div class="switch-row">
+            <div>
+              <h3 class="section-title"><span class="section-no">03</span>排除已中奖人员</h3>
+              <p class="field-hint">开启后，中奖者不再参与后续抽奖；关闭后，可再次参与其他奖项。</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="excludeToggle">
+              <span class="switch-slider" aria-hidden="true"></span>
+              <span class="sr-only">排除已中奖人员</span>
+            </label>
+          </div>
+        </section>
+
+        <p class="form-error" id="configError" role="alert"></p>
+      </div>
+
+      <footer class="modal-foot">
+        <button type="button" class="btn-ghost" id="configCancelBtn">取消</button>
+        <button type="button" class="btn-gold" id="configSaveBtn">保存配置</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 抽奖结果弹窗 -->
+  <div class="modal hide" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle" aria-hidden="true">
+    <div class="modal-panel result-panel" role="document">
+      <header class="modal-head">
+        <div>
+          <p class="modal-kicker">LUCKY WINNERS</p>
+          <h2 class="modal-title" id="resultTitle">抽奖结果</h2>
+        </div>
+        <button type="button" class="icon-btn" id="resultCloseBtn" aria-label="关闭抽奖结果">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="modal-body">
+        <p class="result-summary" id="resultSummary">已抽出 0 位幸运伙伴</p>
+        <div class="result-groups" id="resultGroups"></div>
+      </div>
+
+      <footer class="modal-foot">
+        <p class="result-tip">点击中奖名字可移除资格，该成员将回到抽奖池</p>
+        <button type="button" class="btn-gold" id="resultConfirmBtn">知道了</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- 轻提示与庆祝彩纸图层 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+  <script src="raffle.js"></script>
+</body>
+</html>
